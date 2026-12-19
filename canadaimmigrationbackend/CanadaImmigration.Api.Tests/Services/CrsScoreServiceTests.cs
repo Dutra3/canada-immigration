@@ -40,8 +40,8 @@ public class CrsScoreServiceTests
         Assert.Equal(120, result.Breakdown.Education);
         Assert.Equal(124, result.Breakdown.FirstLanguage);
         Assert.Equal(40, result.Breakdown.CanadianWorkExperience);
-        Assert.Equal(100, result.Breakdown.SkillTransferability);
-        Assert.Equal(489, result.TotalScore);
+        Assert.Equal(88, result.Breakdown.SkillTransferability);
+        Assert.Equal(477, result.TotalScore);
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public class CrsScoreServiceTests
         Assert.Equal(116, result.Breakdown.FirstLanguage);
         Assert.Equal(35, result.Breakdown.CanadianWorkExperience);
         Assert.Equal(33, result.Breakdown.SpouseFactors);
-        Assert.Equal(100, result.Breakdown.SkillTransferability);
-        Assert.Equal(491, result.TotalScore);
+        Assert.Equal(88, result.Breakdown.SkillTransferability);
+        Assert.Equal(479, result.TotalScore);
     }
 
     [Fact]
@@ -116,6 +116,35 @@ public class CrsScoreServiceTests
         var result = _sut.Calculate(request);
 
         Assert.Equal(75, result.Breakdown.SkillTransferability);
+    }
+
+    [Fact]
+    public void Calculate_SkillTransferability_EducationSection_IsCappedAt50()
+    {
+        var request = BaseRequest();
+        request.Education = EducationLevel.Doctoral;
+        request.FirstLanguage = Abilities(7);
+        request.CanadianWorkYears = 2;
+
+        var result = _sut.Calculate(request);
+
+        // 25 (idioma) + 50 (trabalho canadense) seriam 75 sem o teto da seção.
+        Assert.Equal(50, result.Breakdown.SkillTransferability);
+    }
+
+    [Fact]
+    public void Calculate_SkillTransferability_ForeignSection_IsCappedAt50()
+    {
+        var request = BaseRequest();
+        request.Education = EducationLevel.LessThanSecondary;
+        request.CanadianWorkYears = 2;
+        request.ForeignWorkYears = 3;
+
+        var result = _sut.Calculate(request);
+
+        // 50 (idioma) + 50 (trabalho canadense) seriam 100 sem o teto da seção;
+        // sem educação pós-secundária, a seção de educação não pontua.
+        Assert.Equal(50, result.Breakdown.SkillTransferability);
     }
 
     [Theory]

@@ -128,11 +128,13 @@ public class CrsScoreService : ICrsScoreService
         var foreignTier = request.ForeignWorkYears >= 3 ? 2 : request.ForeignWorkYears >= 1 ? 1 : 0;
         var canadianTier = request.CanadianWorkYears >= 2 ? 2 : request.CanadianWorkYears >= 1 ? 1 : 0;
 
-        var points = 0;
+        // Cada seção de transferability tem teto próprio de 50 pontos (tabela oficial do IRCC);
+        // o total das três seções é limitado a 100.
+        var educationPoints = 0;
 
         if (allSevenOrMore && educationTier > 0)
         {
-            points += (educationTier, allNineOrMore) switch
+            educationPoints += (educationTier, allNineOrMore) switch
             {
                 (1, false) => 13,
                 (1, true) => 25,
@@ -143,7 +145,7 @@ public class CrsScoreService : ICrsScoreService
 
         if (canadianTier > 0 && educationTier > 0)
         {
-            points += (educationTier, canadianTier) switch
+            educationPoints += (educationTier, canadianTier) switch
             {
                 (1, 1) => 13,
                 (1, _) => 25,
@@ -152,9 +154,13 @@ public class CrsScoreService : ICrsScoreService
             };
         }
 
+        educationPoints = Math.Min(educationPoints, 50);
+
+        var foreignPoints = 0;
+
         if (allSevenOrMore && foreignTier > 0)
         {
-            points += (foreignTier, allNineOrMore) switch
+            foreignPoints += (foreignTier, allNineOrMore) switch
             {
                 (1, false) => 13,
                 (1, true) => 25,
@@ -165,7 +171,7 @@ public class CrsScoreService : ICrsScoreService
 
         if (canadianTier > 0 && foreignTier > 0)
         {
-            points += (foreignTier, canadianTier) switch
+            foreignPoints += (foreignTier, canadianTier) switch
             {
                 (1, 1) => 13,
                 (1, _) => 25,
@@ -174,12 +180,16 @@ public class CrsScoreService : ICrsScoreService
             };
         }
 
+        foreignPoints = Math.Min(foreignPoints, 50);
+
+        var certificatePoints = 0;
+
         if (request.HasCertificateOfQualification && allFiveOrMore)
         {
-            points += allSevenOrMore ? 50 : 25;
+            certificatePoints = allSevenOrMore ? 50 : 25;
         }
 
-        return Math.Min(points, 100);
+        return Math.Min(educationPoints + foreignPoints + certificatePoints, 100);
     }
 
     private static int AdditionalPoints(CrsScoreRequest request)
